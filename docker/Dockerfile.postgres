@@ -1,0 +1,4 @@
+FROM postgres:18
+# No Windows bind mount / file-sharing dialog needed at container startup.
+# PostgreSQL runs these scripts only on an empty data volume.
+COPY scripts/schema_postgres.sql /docker-entrypoint-initdb.d/001-schema.sql

@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% from '_slide_macros.html' import slide_canvas, layout_card with context %}
+{% block title %}Редактор — {{ presentation.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="eyebrow">Конструктор</span><h1>{{ presentation.title }}</h1></div>
+  <div class="actions">
+    <a class="button ghost" href="{{ url_for('preview_presentation', presentation_id=presentation.id) }}">Просмотр всей презентации</a>
+    <form method="post" action="{{ url_for('generate_presentation', presentation_id=presentation.id) }}"><button class="button" type="submit">Экспорт .pptx</button></form>
+  </div>
+</div>
+
+<section class="presentation-overview">
+  <div class="section-heading">
+    <div><span class="eyebrow">Предпросмотр</span><h2>Вся презентация</h2></div>
+    <p class="muted">Все слайды отображаются так, как будут собраны в PowerPoint.</p>
+  </div>
+  <div class="slide-overview-grid">
+    {% for slide in presentation.slides %}
+      {% set layout = layout_presets.get(slide.layout_name, layout_presets[default_layout]) %}
+      <a class="overview-item" href="#slide-editor-{{ slide.id }}">
+        {{ slide_canvas(slide, layout, 'overview-canvas') }}
+        <span>Слайд {{ loop.index }} · {{ layout.name }} · источник: {{ image_source_labels.get(slide.image_source_mode, 'не выбран') }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<form method="post" class="form-card editor-form">
+  <input type="hidden" name="action" value="save_all">
+  <label>Название проекта<input name="presentation_title" value="{{ presentation.title }}"></label>
+  <input type="hidden" name="style" value="layout_presets">
+  {% for slide in presentation.slides %}
+    {% set selected_layout = layout_presets.get(slide.layout_name, layout_presets[default_layout]) %}
+    <article class="slide-editor" id="slide-editor-{{ slide.id }}">
+      <div class="row spread">
+        <div><span class="pill">Слайд {{ loop.index }}</span><span class="layout-current">{{ selected_layout.name }}</span><span class="layout-current">Источник: {{ image_source_labels.get(slide.image_source_mode, 'не выбран') }}</span></div>
+        <button class="link-danger" type="submit" formaction="{{ url_for('delete_slide', slide_id=slide.id) }}" formmethod="post" onclick="return confirm('Удалить слайд?')">Удалить</button>
+      </div>
+      <div class="editor-split">
+        <div class="editor-fields">
+          <label>Заголовок<input name="title_{{ slide.id }}" value="{{ slide.title }}"></label>
+          <label>Текст<textarea name="text_{{ slide.id }}" rows="8">{{ slide.text_content }}</textarea></label>
+          {% if slide.image_path %}<div class="image-status">✓ Изображение прикреплено: {{ slide.image_path.replace('\\','/').split('/')[-1] }}</div>{% endif %}
+        </div>
+        <div><div class="mini-live-heading">Текущий вид</div>{{ slide_canvas(slide, selected_layout, 'editor-canvas') }}<a class="editor-design-link" href="/slide/{{ slide.id }}/designer">Дизайн слайда: слои, текст и изображения →</a></div>
+      </div>
+      <details class="layout-picker" {% if loop.first %}open{% endif %}>
+        <summary>Выбрать text-layout и подложку</summary>
+        <div class="layout-grid compact-layout-grid">
+          {% for key, layout in layout_presets.items() %}{{ layout_card(key, layout, 'layout_' ~ slide.id, key == slide.layout_name or (slide.layout_name not in layout_presets and key == default_layout)) }}{% endfor %}
+        </div>
+      </details>
+    </article>
+  {% endfor %}
+  <button class="button" type="submit">Сохранить изменения</button>
+</form>
+
+<div class="toolbar"><form method="post"><input type="hidden" name="action" value="add_slide"><button class="button ghost" type="submit">+ Добавить слайд</button></form></div>
+
+<h2>Источники изображений по слайдам</h2>
+<p class="muted">Для каждого слайда можно выбрать Bing, генерацию или изображение из исходного DOCX.</p>
+<div class="grid two image-source-grid">
+  {% for slide in presentation.slides %}
+  <form class="card image-source-card" method="post" action="{{ url_for('slide_image', slide_id=slide.id) }}">
+    <h3>Слайд {{ loop.index }}: {{ slide.title }}</h3>
+    <div class="mode-list">
+      <label class="mode-option"><input type="radio" name="image_source_mode" value="bing" {% if slide.image_source_mode == 'BING' or slide.image_source_mode == 'NONE' %}checked{% endif %}><span>Получить изображение через Bing</span></label>
+      <div class="mode-fields"><label>Поисковый запрос Bing<input name="bing_query" value="{{ slide.title }}"></label></div>
+    </div>
+    <div class="mode-list">
+      <label class="mode-option"><input type="radio" name="image_source_mode" value="generate" {% if slide.image_source_mode == 'GENERATED' %}checked{% endif %}><span>Сгенерировать изображение</span></label>
+      <div class="mode-fields">
+        {% if current_user.can_use_ai() %}
+          <label>Промпт<input name="prompt" value="{{ slide.title }}"></label>
+          <label>Стиль<select name="image_style"><option value="minimal">minimal</option><option value="realism">realism</option><option value="illustration">illustration</option></select></label>
+        {% else %}<div class="note">Генерация доступна Premium / Admin.</div>{% endif %}
+      </div>
+    </div>
+    <div class="mode-list">
+      <label class="mode-option"><input type="radio" name="image_source_mode" value="docx" {% if slide.image_source_mode == 'DOCX' %}checked{% endif %}><span>Использовать изображение из исходного DOCX</span></label>
+      <div class="mode-fields">
+        {% if presentation_docx_images %}
+          <div class="docx-thumb-grid">
+            {% for image_path in presentation_docx_images %}
+              {% set normalized = image_path|replace('\\','/') %}
+              {% set selected_docx = (slide.image_source_mode == 'DOCX' and slide.image_path == image_path) or (slide.image_source_mode != 'DOCX' and loop.first) %}
+              <label class="docx-thumb">
+                <input type="radio" name="docx_image_path" value="{{ image_path }}" {% if selected_docx %}checked{% endif %}>
+                <img src="{{ url_for('media', kind='uploads', filename=normalized.split('/')[-1]) }}" alt="DOCX image {{ loop.index }}">
+                <span>Изображение {{ loop.index }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        {% else %}<div class="note">В исходном DOCX-файле изображения не обнаружены.</div>{% endif %}
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" name="remove_image_background">Вырезать фон вставляемого изображения</label>
+    <button class="button small" type="submit">Применить выбранный источник</button>
+  </form>
+  {% endfor %}
+</div>
+{% endblock %}

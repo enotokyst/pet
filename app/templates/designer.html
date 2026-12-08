@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Конструктор подложки' if designer_config.mode == 'layout' else 'Дизайн слайда' }} — PresentAI{% endblock %}
+{% block container_class %}designer-container{% endblock %}
+{% block content %}
+<div class="designer-heading">
+  <div><span class="eyebrow">{{ 'Мои подложки' if designer_config.mode == 'layout' else 'Редактор слайда' }}</span><h1>{{ 'Конструктор подложки' if designer_config.mode == 'layout' else 'Дизайн слайда' }}</h1></div>
+  <div class="actions"><a class="button ghost small" href="{{ designer_config.back_url }}">← Назад</a><button type="button" id="save-design" class="button">Сохранить {{ 'подложку' if designer_config.mode == 'layout' else 'слайд' }}</button></div>
+</div>
+<div class="designer-toolbar" role="toolbar" aria-label="Инструменты слайда">
+  <div class="designer-toolbar-group">
+    <button type="button" id="add-text" class="button ghost small">+ Текст</button>
+    <button type="button" id="add-image" class="button ghost small">+ Изображение</button>
+    <button type="button" id="add-tag" class="button ghost small">+ Блок тега</button>
+    <button type="button" id="open-layouts" class="button ghost small">Подложка и text-layout</button>
+  </div>
+  <div class="designer-toolbar-group">
+    <button type="button" id="open-tags" class="button ghost small">Стили тегов</button>
+    <button type="button" id="save-copy" class="button ghost small">Сохранить как подложку</button>
+    <span class="save-status" id="design-status" role="status" aria-live="polite">Все изменения сохранены</span>
+  </div>
+</div>
+<div class="designer-workspace">
+  <aside class="designer-panel layer-panel" aria-label="Слои и фон">
+    {% if designer_config.mode == 'layout' %}<label class="inspector-check"><input id="design-public" type="checkbox" {% if designer_config.is_public|default(false) %}checked{% endif %}>Видна всем пользователям</label><p class="panel-hint">Общая подложка публикуется вместе с текстом, фоном и картинками. Другие пользователи могут применить её или создать копию.</p>{% endif %}
+    {% if designer_config.mode == 'layout' %}<label class="inspector-label">Название подложки<input id="design-name" value="{{ designer_config.name }}" maxlength="100" placeholder="Моя подложка"></label>{% endif %}
+    <div class="panel-heading"><h2>Слои</h2><span class="muted" id="layer-count"></span></div>
+    <p class="panel-hint">Верхний слой отображается поверх остальных.</p>
+    <div id="layer-list" class="layer-list" role="list" aria-label="Слои слайда"></div>
+    <div class="layer-actions"><button type="button" id="layer-up" title="На один слой выше" aria-label="На один слой выше">↑ Выше</button><button type="button" id="layer-down" title="На один слой ниже" aria-label="На один слой ниже">↓ Ниже</button></div>
+    <div class="layer-actions"><button type="button" id="duplicate-layer">Копия</button><button type="button" id="delete-layer" class="danger-control">Удалить</button></div>
+    <div class="panel-section">
+      <h2>Фон</h2>
+      <label class="inspector-label color-label">Цвет<input id="background-color" type="color" value="#ffffff"></label>
+      <button type="button" id="upload-background" class="button ghost small full-width">Загрузить изображение</button>
+      <button type="button" id="remove-background" class="text-control">Убрать изображение фона</button>
+    </div>
+    <a href="/layouts" class="library-link">Библиотека подложек ↗</a>
+  </aside>
+  <section class="designer-center" aria-label="Рабочая область">
+    <div class="designer-stage-wrap"><div id="designer-stage" class="design-stage" aria-label="Слайд. Текст можно редактировать прямо в блоках." tabindex="0"></div></div>
+    <p class="canvas-hint"><span>Нажмите на текст, чтобы изменить его.</span> Перемещайте слой за ручку ↔, меняйте размер за угол. Стрелки перемещают выбранный слой; Shift — быстрее.</p>
+    <p class="canvas-hint">На подложке привяжите блок к заголовку, основному тексту или тегу. Эти блоки заполнятся при создании презентации.</p>
+  </section>
+  <aside class="designer-panel properties-panel" aria-label="Свойства выбранного слоя">
+    <div class="panel-heading"><h2>Свойства</h2></div>
+    <p id="no-selection" class="panel-hint">Выберите слой на слайде или в списке слева.</p>
+    <div id="layer-properties" hidden>
+      <label class="inspector-label">Содержимое блока<select id="layer-binding"><option value="static">Постоянный текст / декор</option><option value="title">Заголовок слайда</option><option value="body">Основной текст слайда</option><option value="image">Изображение слайда</option></select></label>
+      <div id="text-properties">
+        <label class="inspector-label">Текст<textarea id="layer-text" rows="5" spellcheck="false"></textarea></label>
+        <label class="inspector-label">Шрифт<input id="layer-font" list="font-families" autocomplete="off"></label>
+        <div class="inspector-grid"><label class="inspector-label">Размер, пт<input id="layer-size" type="number" min="6" max="160" step="1"></label><label class="inspector-label">Выравнивание<select id="layer-align"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></label></div>
+        <div class="type-toggles"><label title="Полужирный"><input id="layer-bold" type="checkbox"><span><b>Ж</b></span></label><label title="Курсив"><input id="layer-italic" type="checkbox"><span><i>К</i></span></label><label title="Подчёркнутый"><input id="layer-underline" type="checkbox"><span><u>Ч</u></span></label></div>
+        <div class="inspector-grid"><label class="inspector-label color-label">Текст<input id="layer-color" type="color"></label><label class="inspector-label color-label">Заливка<input id="layer-fill" type="color"></label></div>
+        <label class="inspector-check"><input id="layer-transparent" type="checkbox">Без заливки</label>
+      </div>
+      <div id="image-properties" hidden>
+        <label class="inspector-check"><input id="upload-remove-background" type="checkbox">Вырезать фон при загрузке</label>
+        <button type="button" id="replace-image" class="button ghost small full-width">Заменить изображение</button>
+        <button type="button" id="remove-image-background" class="button ghost small full-width">Вырезать фон</button>
+        <button type="button" id="restore-image-background" class="text-control">Вернуть исходный фон</button>
+        <label class="inspector-label">Размещение<select id="image-fit"><option value="cover">Заполнить область</option><option value="contain">Вписать целиком</option></select></label>
+        <button type="button" id="clear-image" class="text-control">Оставить пустое место</button>
+      </div>
+      <div class="panel-section"><h3>Положение и размер, %</h3><div class="inspector-grid"><label class="inspector-label">X<input id="layer-x" type="number" min="0" max="100" step="0.1"></label><label class="inspector-label">Y<input id="layer-y" type="number" min="0" max="100" step="0.1"></label><label class="inspector-label">Ширина<input id="layer-w" type="number" min="1" max="100" step="0.1"></label><label class="inspector-label">Высота<input id="layer-h" type="number" min="1" max="100" step="0.1"></label></div></div>
+    </div>
+  </aside>
+</div>
+<input type="file" id="image-file" accept="image/png,image/jpeg,image/webp" hidden>
+<dialog id="layout-dialog" class="designer-dialog compact-dialog">
+  <div class="dialog-heading"><h2>Подложка и text-layout</h2><button type="button" id="close-layouts" class="icon-control" aria-label="Закрыть">×</button></div>
+  <label class="inspector-label">Макет<select id="layout-choice">{% for key, name in designer_config.layouts.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select></label>
+  <label class="inspector-label">Что заменить<select id="layout-scope"><option value="all">Подложку и расположение блоков</option><option value="background">Только подложку (фон)</option><option value="text">Только text-layout (текстовые блоки)</option></select></label>
+  <p class="muted">Текущий текст и добавленные изображения сохранятся. Результат появится на холсте; затем нажмите «Сохранить».</p>
+  <p id="layout-status" class="save-status" role="status"></p>
+  <div class="dialog-actions"><button type="button" id="cancel-layouts" class="button ghost">Отмена</button><button type="button" id="apply-layout" class="button">Применить</button></div>
+</dialog>
+<datalist id="font-families"><option value="Arial"><option value="Calibri"><option value="Aptos"><option value="Georgia"><option value="Times New Roman"><option value="Verdana"><option value="Tahoma"><option value="Consolas"><option value="Courier New"></datalist>
+
+<dialog id="tag-dialog" class="designer-dialog">
+  <div class="dialog-heading"><div><span class="eyebrow">Разметка текста</span><h2>Стили тегов</h2></div><button type="button" id="close-tags" class="icon-control" aria-label="Закрыть">×</button></div>
+  <p class="muted">Обрамите фрагмент: <code>[код]print("Привет")[!код]</code>. Он получит отдельный текстовый блок и выбранное оформление. Внутри кода сохраняются переносы и отступы.</p>
+  <div class="tag-dialog-grid">
+    <div><div class="tag-list" id="tag-list" aria-label="Теги"></div><div class="tag-create"><label class="inspector-label">Новый тег<input id="new-tag-name" placeholder="Например: цитата" maxlength="40"></label><button type="button" id="create-tag" class="button ghost small">Добавить</button></div></div>
+    <div id="tag-fields">
+      <p class="tag-syntax" id="tag-syntax"></p>
+      <label class="inspector-label">Шрифт<input id="tag-font" list="font-families" autocomplete="off"></label>
+      <div class="inspector-grid"><label class="inspector-label">Размер, пт<input id="tag-size" type="number" min="6" max="160" step="1"></label><label class="inspector-label">Выравнивание<select id="tag-align"><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></label></div>
+      <div class="type-toggles"><label title="Полужирный"><input id="tag-bold" type="checkbox"><span><b>Ж</b></span></label><label title="Курсив"><input id="tag-italic" type="checkbox"><span><i>К</i></span></label><label title="Подчёркнутый"><input id="tag-underline" type="checkbox"><span><u>Ч</u></span></label></div>
+      <div class="inspector-grid"><label class="inspector-label color-label">Текст<input id="tag-color" type="color"></label><label class="inspector-label color-label">Заливка<input id="tag-fill" type="color"></label></div>
+      <label class="inspector-check"><input id="tag-transparent" type="checkbox">Без заливки</label>
+      <div id="tag-sample" class="tag-sample">Пример текста\nс отступами и переносами</div>
+      <button type="button" id="delete-tag" class="text-control danger-control">Удалить тег</button>
+    </div>
+  </div>
+  <p class="save-status" id="tag-status" role="status" aria-live="polite"></p>
+  <div class="dialog-actions"><button type="button" id="cancel-tags" class="button ghost">Отмена</button><button type="button" id="apply-tags" class="button">Применить и запомнить</button></div>
+</dialog>
+<dialog id="copy-dialog" class="designer-dialog compact-dialog"><div class="dialog-heading"><h2>Сохранить подложку</h2><button type="button" id="close-copy" class="icon-control" aria-label="Закрыть">×</button></div><p class="muted">Подложка появится в библиотеке. Связанные блоки будут заполняться текстом и изображениями новых слайдов.</p><label class="inspector-label">Название<input id="copy-name" maxlength="100" required></label><label class="inspector-check"><input id="copy-public" type="checkbox">Видна всем пользователям (включая текст и картинки)</label><p id="copy-status" class="save-status" role="status"></p><div class="dialog-actions"><button type="button" id="cancel-copy" class="button ghost">Отмена</button><button type="button" id="confirm-copy" class="button">Создать подложку</button></div></dialog>
+<script id="designer-config" type="application/json">{{ designer_config|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='js/designer.js') }}" defer></script>{% endblock %}

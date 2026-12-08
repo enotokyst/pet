@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block title %}Личный кабинет{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Личный кабинет</span><h1>Мои презентации</h1></div><a class="button" href="{{ url_for('new_presentation') }}">+ Создать</a></div>
+<div class="grid two">
+{% for p in presentations %}<article class="card"><div class="row spread"><h3>{{ p.title }}</h3><span class="pill">{{ p.status }}</span></div><p>{{ p.slides|length }} слайд(ов) • стиль {{ p.style }}</p><a href="{{ url_for('edit_presentation', presentation_id=p.id) }}">Открыть редактор →</a></article>{% else %}<article class="card"><h3>Пока пусто</h3><p>Создайте первую презентацию из текста или DOCX.</p></article>{% endfor %}
+</div>
+{% if images %}<h2>Последние изображения</h2><div class="gallery">{% for img in images %}<img src="{{ url_for('media', kind='generated', filename=img.url.split('/')[-1]) }}" alt="{{ img.prompt }}">{% endfor %}</div>{% endif %}
+{% endblock %}

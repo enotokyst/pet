@@ -1,0 +1,49 @@
+services:
+  db:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.postgres
+    image: presentai-postgres:local
+    environment:
+      POSTGRES_DB: presentai
+      POSTGRES_USER: presentai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}
+    volumes:
+      # PostgreSQL 18 stores version-specific data beneath this directory.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U presentai -d presentai']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # No host port: does not conflict with the user's existing PostgreSQL.
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: presentai:local
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://presentai:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/presentai
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:?Set SUPERADMIN_EMAIL}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:?Set SUPERADMIN_PASSWORD}
+      COOKIE_HTTPS_ONLY: '0'
+      AI_MODE: mock
+      WEB_WORKERS: '1'
+    ports:
+      - '127.0.0.1:${APP_PORT:-8001}:8000'
+    volumes:
+      - uploads:/app/uploads
+      - generated:/app/generated
+      - models:/home/presentai/.u2net
+volumes:
+  postgres_data:
+  uploads:
+  generated:
+  models:

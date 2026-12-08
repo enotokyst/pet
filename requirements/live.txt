@@ -1,0 +1,2 @@
+# Parent conftest imports database fixtures, even for real HTTP tests.
+-r test.txt

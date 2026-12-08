@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% from '_slide_macros.html' import design_canvas with context %}
+{% block title %}Библиотека подложек — PresentAI{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Общие и личные макеты</span><h1>Библиотека подложек</h1><p class="muted">Создайте свою подложку и включите «Видна всем пользователям», чтобы добавить её в общую библиотеку.</p></div><a class="button" href="/layouts/new">+ Создать подложку</a></div>
+<form method="get" class="library-filters"><label>Показать<select name="view"><option value="all" {% if library_view=='all' %}selected{% endif %}>Все доступные</option><option value="public" {% if library_view=='public' %}selected{% endif %}>Общие подложки</option><option value="mine" {% if library_view=='mine' %}selected{% endif %}>Мои подложки</option></select></label><label>Сортировать<select name="sort"><option value="popular" {% if library_sort!='new' %}selected{% endif %}>По популярности</option><option value="new" {% if library_sort=='new' %}selected{% endif %}>Сначала новые</option></select></label><button class="button small" type="submit">Показать</button></form>
+<p class="muted tag-help">Популярность — число разных пользователей, применивших подложку в сохранённой презентации. Повторные сохранения не увеличивают счётчик.</p>
+<div class="template-grid">
+{% for layout in layouts %}
+<article class="template-card" data-layout-id="{{ layout.id }}" data-popularity="{{ layout.popularity }}">{{ design_canvas(layout.document, '', false, true) }}<div class="template-card-copy"><h3>{{ layout.name }}</h3><p>{{ 'Общая — видна всем' if layout.is_public else 'Личная — видна только вам' }} · Использовали: {{ layout.popularity }}</p><div class="actions">{% if layout.can_edit %}<a class="button small" href="{{ layout.edit_url }}">Редактировать</a>{% else %}<a class="button ghost small" href="/layouts/new?preset={{ layout.key }}">Создать копию</a>{% endif %}<a class="button ghost small" href="/presentation/new?layout={{ layout.key }}">Создать презентацию</a></div></div></article>
+{% endfor %}
+</div>
+{% if not layouts %}<div class="library-empty"><h2>Создайте свою первую подложку</h2><p>Возьмите готовую за основу, добавьте слои текста и изображений и сохраните под своим названием.</p><a class="button" href="/layouts/new">Открыть конструктор</a></div>{% endif %}
+<h2>Готовые основы</h2><div class="template-grid">
+{% for key, layout in presets.items() %}<article class="template-card">{{ design_canvas(layout.document, '', false, true) }}<div class="template-card-copy"><h3>{{ layout.name }}</h3><p>{{ layout.description }}</p><a class="button ghost small" href="/layouts/new?preset={{ key }}">Взять за основу</a></div></article>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% macro design_canvas(document, extra_class='', editable=false, placeholders=false) -%}
+<div class="slide-canvas design-canvas {{ extra_class }}" style="background-color:{{ document.background.color }};{% if document.background.image %}background-image:url('{{ document.background.image }}'){% endif %}">
+{% for layer in document.layers %}
+  {% set s = layer.style %}
+  {% set box = 'left:' ~ layer.x ~ '%;top:' ~ layer.y ~ '%;width:' ~ layer.w ~ '%;height:' ~ layer.h ~ '%;' %}
+  {% if layer.type == 'text' %}
+  <div class="design-layer design-layer-text" data-layer-id="{{ layer.id }}" {% if editable %}contenteditable="plaintext-only" role="textbox" aria-label="{{ 'Заголовок' if layer.binding == 'title' else 'Текст слоя' }}" spellcheck="false"{% endif %} style="{{ box }}font-family:'{{ s.font_family }}';font-size:{{ s.font_size / 9.6 }}cqw;font-weight:{{ '700' if s.bold else '400' }};font-style:{{ 'italic' if s.italic else 'normal' }};text-decoration:{{ 'underline' if s.underline else 'none' }};text-align:{{ s.align }};color:{{ s.color }};background:{{ s.background }}">{{ layer.text or (('Заголовок' if layer.binding == 'title' else ('Основной текст' if layer.binding == 'body' else ('[' ~ layer.binding[4:] ~ ']' if layer.binding.startswith('tag:') else ''))) if placeholders else '') }}</div>
+  {% elif layer.src %}
+  <img class="design-layer design-layer-image slide-live-image" style="{{ box }}object-fit:{{ layer.fit|default('cover') }}" src="{{ layer.src }}" alt="Изображение слоя">
+  {% else %}
+  <div class="design-layer design-empty-image" style="{{ box }}">Место для изображения</div>
+  {% endif %}
+{% endfor %}
+</div>
+{%- endmacro %}
+{% macro slide_canvas(slide, layout, extra_class='', editable=false) -%}
+{% set document = slide_designs.get(slide.id) if slide_designs is defined else layout.design %}
+{{ design_canvas(document, extra_class, editable) }}
+{%- endmacro %}
+{% macro layout_card(key, layout, input_name, selected=false) -%}
+<label class="layout-choice">
+  <input type="radio" name="{{ input_name }}" value="{{ key }}" {% if selected %}checked{% endif %}>
+  <span class="layout-choice-shell">
+    {{ design_canvas(layout.design, 'layout-mini', false, true) }}
+    <span class="layout-choice-copy"><b>{{ layout.name }}</b><small>{{ layout.description }}</small></span>
+  </span>
+</label>
+{%- endmacro %}

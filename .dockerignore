@@ -1,0 +1,12 @@
+# Only runtime sources enter the build context (no local credentials or data).
+**
+!requirements/
+!requirements/runtime.txt
+!run.py
+!app/
+!app/**
+!scripts/
+!scripts/prepare_database.py
+!scripts/schema_postgres.sql
+**/__pycache__/
+**/*.pyc

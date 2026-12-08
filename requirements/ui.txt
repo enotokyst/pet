@@ -1,0 +1,4 @@
+-r test.txt
+pytest-playwright==0.10.0
+playwright==1.65.3
+allure-pytest==2.16.2

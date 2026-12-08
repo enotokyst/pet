@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Админ-панель{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">{{ role_labels[current_user.role] }}</span><h1>Пользователи</h1><p class="muted">{% if current_user.is_superadmin() %}Назначайте администраторов, снимайте права и управляйте доступом. Удаление отключает аккаунт, сохраняя его материалы.{% else %}Управление обычными пользователями. Администраторов назначает и удаляет главный администратор.{% endif %}</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>E-mail</th><th>Роль</th><th>Статус</th><th>Действия</th></tr></thead><tbody>
+{% for u in users %}<tr data-user-id="{{ u.id }}"><td>{{ u.email }}</td><td>{{ role_labels.get(u.role,u.role) }}</td><td>{{ u.status }}</td><td>
+{% if u.is_superadmin() or u.id == current_user.id %}<span class="muted">Защищённый аккаунт</span>
+{% elif u.status == 'DELETED' %}<span class="muted">Аккаунт удалён</span>
+{% elif u.is_admin() and not current_user.is_superadmin() %}<span class="muted">Управляет главный администратор</span>
+{% else %}
+<form class="inline-actions" method="post" action="{{ url_for('admin_user_action', user_id=u.id) }}">
+{% if current_user.is_superadmin() %}{% if u.role == 'ADMIN' %}<button name="action" value="remove_admin">Снять права админа</button>{% else %}<button name="action" value="make_admin">Назначить админом</button>{% endif %}{% endif %}
+{% if u.status == 'NEW' %}<button name="action" value="confirm">Подтвердить</button>{% endif %}
+{% if not u.is_admin() %}{% if u.role != 'PREMIUM' %}<button name="action" value="premium">Premium</button>{% else %}<button name="action" value="user">Обычный</button>{% endif %}{% endif %}
+{% if u.status == 'BLOCKED' %}<button name="action" value="unblock">Разблокировать</button>{% else %}<button name="action" value="block">Блокировать</button>{% endif %}
+<button name="action" value="delete" onclick="return confirm('Удалить аккаунт? Вход будет отключён, материалы останутся в базе.')">Удалить аккаунт</button>
+</form>
+{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<h2>Журнал действий</h2><div class="stack">{% for log in logs %}<div class="card"><b>{{ log.event_type }}</b> — {{ log.message }}<div class="muted">{{ log.timestamp }}</div></div>{% else %}<div class="card">Журнал пока пуст.</div>{% endfor %}</div>
+{% endblock %}

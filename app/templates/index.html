@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}PresentAI — генератор презентаций{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="eyebrow">WEB • AI • PPTX</span>
+    <h1>Создавайте презентации из текста и DOCX</h1>
+    <p>Сервис помогает структурировать материал, собирать слайды, добавлять иллюстрации и экспортировать результат в PowerPoint.</p>
+    <div class="actions">
+      {% if current_user %}<a class="button" href="{{ url_for('new_presentation') }}">Создать презентацию</a>{% else %}<a class="button" href="{{ url_for('register') }}">Начать работу</a><a class="button ghost" href="{{ url_for('login') }}">Войти</a>{% endif %}
+    </div>
+  </div>
+  <div class="preview-card">
+    <div class="preview-slide"><b>Новая презентация</b><span>Текст + иллюстрации + экспорт .pptx</span></div>
+  </div>
+</section>
+<section class="grid three">
+  <article class="card"><h3>Обычный доступ</h3><p>Загрузка DOCX, ручная настройка слайдов, стандартные стили и экспорт PPTX.</p></article>
+  <article class="card"><h3>Премиум</h3><p>Автоматическое структурирование текста, генерация иллюстраций и ускоренная сборка презентации.</p></article>
+  <article class="card"><h3>Администратор</h3><p>Подтверждение пользователей, управление ролями, блокировка аккаунтов и журнал действий.</p></article>
+</section>
+{% endblock %}

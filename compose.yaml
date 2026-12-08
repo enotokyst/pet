@@ -1,0 +1,3 @@
+name: presentai
+include:
+  - docker/compose.yaml
